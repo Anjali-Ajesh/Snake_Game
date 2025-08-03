@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classic Snake Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #1a1a1a;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+        }
+        #game-board {
+            border: 3px solid #fff;
+            background-color: #000;
+        }
+        #ui-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        #restart-button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #fff;
+            color: #000;
+            border: none;
+            cursor: pointer;
+            display: none; /* Hidden initially */
+        }
+    </style>
+</head>
+<body>
+    <h1>SNAKE</h1>
+    <canvas id="game-board" width="400" height="400"></canvas>
+    <div id="ui-container">
+        <h2>SCORE: <span id="score">0</span></h2>
+        <button id="restart-button">RESTART</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const board = document.getElementById('game-board');
+            const context = board.getContext('2d');
+            const scoreElement = document.getElementById('score');
+            const restartButton = document.getElementById('restart-button');
+
+            const gridSize = 20;
+            let snake = [{ x: 10, y: 10 }];
+            let food = {};
+            let direction = '';
+            let score = 0;
+            let gameOver = false;
+            let gameStarted = false;
+
+            function generateFood() {
+                food = {
+                    x: Math.floor(Math.random() * (board.width / gridSize)),
+                    y: Math.floor(Math.random() * (board.height / gridSize))
+                };
+                // Ensure food doesn't spawn on the snake
+                for (let part of snake) {
+                    if (part.x === food.x && part.y === food.y) {
+                        generateFood();
+                    }
+                }
+            }
+
+            function draw() {
+                // Clear board
+                context.fillStyle = 'black';
+                context.fillRect(0, 0, board.width, board.height);
+
+                // Draw snake
+                context.fillStyle = 'lime';
+                snake.forEach(part => {
+                    context.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 2, gridSize - 2);
+                });
+
+                // Draw food
+                context.fillStyle = 'red';
+                context.fillRect(food.x * gridSize, food.y * gridSize, gridSize, gridSize);
+            }
+
+            function update() {
+                if (gameOver) return;
+                if (!gameStarted) return;
+
+                const head = { x: snake[0].x, y: snake[0].y };
+
+                // Move snake
+                switch (direction) {
+                    case 'UP': head.y--; break;
+                    case 'DOWN': head.y++; break;
+                    case 'LEFT': head.x--; break;
+                    case 'RIGHT': head.x++; break;
+                }
+
+                // Check for wall collision
+                if (head.x < 0 || head.x * gridSize >= board.width || head.y < 0 || head.y * gridSize >= board.height) {
+                    endGame();
+                    return;
+                }
+
+                // Check for self collision
+                for (let i = 1; i < snake.length; i++) {
+                    if (head.x === snake[i].x && head.y === snake[i].y) {
+                        endGame();
+                        return;
+                    }
+                }
+
+                snake.unshift(head);
+
+                // Check for food collision
+                if (head.x === food.x && head.y === food.y) {
+                    score++;
+                    scoreElement.textContent = score;
+                    generateFood();
+                } else {
+                    snake.pop();
+                }
+
+                draw();
+            }
+
+            function changeDirection(event) {
+                const keyPressed = event.key;
+                const goingUp = direction === 'UP';
+                const goingDown = direction === 'DOWN';
+                const goingLeft = direction === 'LEFT';
+                const goingRight = direction === 'RIGHT';
+
+                if (!gameStarted) {
+                    gameStarted = true;
+                }
+
+                if ((keyPressed === 'ArrowUp' || keyPressed === 'w') && !goingDown) {
+                    direction = 'UP';
+                }
+                if ((keyPressed === 'ArrowDown' || keyPressed === 's') && !goingUp) {
+                    direction = 'DOWN';
+                }
+                if ((keyPressed === 'ArrowLeft' || keyPressed === 'a') && !goingRight) {
+                    direction = 'LEFT';
+                }
+                if ((keyPressed === 'ArrowRight' || keyPressed === 'd') && !goingLeft) {
+                    direction = 'RIGHT';
+                }
+            }
+            
+            function endGame() {
+                gameOver = true;
+                restartButton.style.display = 'block';
+            }
+
+            function restartGame() {
+                snake = [{ x: 10, y: 10 }];
+                direction = '';
+                score = 0;
+                scoreElement.textContent = score;
+                gameOver = false;
+                gameStarted = false;
+                restartButton.style.display = 'none';
+                generateFood();
+                draw(); // Initial draw
+            }
+
+            // Event Listeners
+            document.addEventListener('keydown', changeDirection);
+            restartButton.addEventListener('click', restartGame);
+
+            // Initial setup
+            generateFood();
+            setInterval(update, 100); // Game loop
+            draw(); // Initial draw
+        });
+    </script>
+</body>
+</html>
